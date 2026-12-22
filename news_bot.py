@@ -6,6 +6,10 @@ import requests
 
 BALE_TOKEN = os.environ["BALE_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
+GITHUB_TOKEN = os.environ.get("GH_TOKEN")
+
+REPO = "omid50293-tech/Bale_news_bot"
+SEEN_PATH = "seen.json"
 
 FEEDS = [
     "https://www.mehrnews.com/rss",
@@ -22,17 +26,45 @@ WAR_KEYWORDS = [
     "پدافند", "انفجار", "راکت", "زرهی", "جبهه", "خط مقدم"
 ]
 
-SEEN_FILE = "seen.json"
-
+# ---- خواندن seen.json از گیت‌هاب ----
 def load_seen():
-    if os.path.exists(SEEN_FILE):
-        with open(SEEN_FILE, "r", encoding="utf-8") as f:
-            return set(json.load(f))
+    url = f"https://raw.githubusercontent.com/{REPO}/main/{SEEN_PATH}"
+    r = requests.get(url)
+    if r.status_code == 200:
+        try:
+            return set(r.json())
+        except Exception:
+            return set()
     return set()
 
+# ---- ذخیره seen.json در گیت‌هاب از طریق API ----
 def save_seen(seen):
-    with open(SEEN_FILE, "w", encoding="utf-8") as f:
-        json.dump(list(seen)[-500:], f, ensure_ascii=False)
+    if not GITHUB_TOKEN:
+        print("GH_TOKEN نداریم، صرف‌نظر از ذخیره")
+        return
+    url = f"https://api.github.com/repos/{REPO}/contents/{SEEN_PATH}"
+    headers = {
+        "Authorization": f"token {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json"
+    }
+    # اول ببین فایل وجود داره؟
+    r = requests.get(url, headers=headers)
+    sha = None
+    if r.status_code == 200:
+        sha = r.json().get("sha")
+
+    data = {
+        "message": "update seen.json",
+        "content": __import__("base64").b64encode(
+            json.dumps(list(seen)[-500:], ensure_ascii=False).encode("utf-8")
+        ).decode("utf-8"),
+        "branch": "main"
+    }
+    if sha:
+        data["sha"] = sha
+
+    r = requests.put(url, headers=headers, json=data)
+    print("ذخیره seen.json:", r.status_code)
 
 def is_war_news(text):
     text_lower = text.lower()
@@ -57,36 +89,15 @@ def send_to_bale(message, reply_markup=None):
     print("وضعیت ارسال:", r.status_code)
     return r.json().get("result", {}).get("message_id")
 
-def send_reaction(message_id, emoji="🔥"):
-    """ارسال ریکشن به پیام ارسال‌شده (ممکنه در بله پشتیبانی بشه)"""
-    try:
-        url = f"https://tapi.bale.ai/bot{BALE_TOKEN}/setMessageReaction"
-        payload = {
-            "chat_id": CHAT_ID,
-            "message_id": message_id,
-            "reaction": [{"type": "emoji", "emoji": emoji}]
-        }
-        r = requests.post(url, json=payload, timeout=10)
-        print("ریکشن:", r.status_code)
-    except Exception as e:
-        print("خطا در ریکشن:", e)
-
 def build_message(title, summary):
-    """ساخت پیام خوشگل"""
-    message = (
-        f"⚡️ <b>{title}</b>\n"
-        f"\n"
+    return (
+        f"⚡️ <b>{title}</b>\n\n"
         f"┏━━━━━━━━━━━━━━━━━━┓\n"
-        f"┃\n"
-        f"┃  {summary}\n"
-        f"┃\n"
-        f"┗━━━━━━━━━━━━━━━━━━┛\n"
-        f"\n"
+        f"┃ {summary}\n"
+        f"┗━━━━━━━━━━━━━━━━━━┛\n\n"
         f"🔥 <b>اخبار فوری و جنگ</b>\n"
-        f"📡 برای دیدن تازه‌ترین خبرها:\n"
-        f"👉 @news_fooree"
+        f"📡 @news_fooree"
     )
-    return message
 
 def main():
     seen = load_seen()
@@ -99,8 +110,6 @@ def main():
             print(f"فید {feed_url}: {len(parsed.entries)} خبر")
             for entry in parsed.entries[:20]:
                 title = entry.get("title", "بدون عنوان")
-                link = entry.get("link", "")
-                
                 key = title.strip()[:100]
                 if not key or key in seen:
                     continue
@@ -113,21 +122,12 @@ def main():
                     continue
 
                 message = build_message(title, summary)
-                
-                # کیبورد شیشه‌ای با لینک کانال
                 reply_markup = {
                     "inline_keyboard": [[
-                        {"text": "📰 کانال اخبار فوری", "url": "https://ble.ir/news_fooree"},
-                        {"text": "🔥 اخبار جنگ", "url": "https://ble.ir/news_fooree"}
+                        {"text": "📰 کانال اخبار فوری", "url": "https://ble.ir/news_fooree"}
                     ]]
                 }
-                
-                msg_id = send_to_bale(message, reply_markup)
-                
-                # اگه message_id گرفتیم، ریکشن بذار
-                if msg_id:
-                    send_reaction(msg_id, "🔥")
-                
+                send_to_bale(message, reply_markup)
                 new_seen.add(key)
                 count += 1
         except Exception as e:
