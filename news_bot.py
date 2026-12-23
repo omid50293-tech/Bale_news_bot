@@ -1,4 +1,3 @@
-
 import os
 import re
 import json
@@ -345,7 +344,6 @@ def build_message(title, summary, source, timestamp):
 
     safe_title = html.escape(title)
     safe_summary = html.escape(summary)
-    safe_source = html.escape(source)
 
     published = datetime.fromtimestamp(
         timestamp,
@@ -451,13 +449,15 @@ def main():
     # بدون محدودیت تعداد؛ تمام خبرهای واجد شرایط
     for item in candidates:
 
+        # دکمه شیشه‌ای عضویت در کانال
         markup = {
             "inline_keyboard": [[
                 {
-                    {"text": "📢 عضویت در کانال اخبار اول", "url": "https://ble.ir/KHABARE_AVAL"}
+                    "text": "📢 عضویت در کانال اخبار اول",
+                    "url": "https://ble.ir/KHABARE_AVAL"
                 }
             ]]
-        } if item["link"].startswith("https://") else None
+        }
 
         message = build_message(
             item["title"],
