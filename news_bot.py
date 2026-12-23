@@ -246,7 +246,7 @@ def build_message(title, summary, source, timestamp):
     # فقط تیتر + خط عضویت کانال
     return (
         f"{safe_title}\n"
-        f"*برای دیدن آخبار ⇝@KHABARE_AVAL*"
+        f"*برای دیدن اخبار ⇝@KHABARE_AVAL*"
     )
 
 
