@@ -454,8 +454,7 @@ def main():
         markup = {
             "inline_keyboard": [[
                 {
-                    "text": "📰 مشاهده منبع خبر",
-                    "url": item["link"]
+                    {"text": "📢 عضویت در کانال اخبار اول", "url": "https://ble.ir/KHABARE_AVAL"}
                 }
             ]]
         } if item["link"].startswith("https://") else None
