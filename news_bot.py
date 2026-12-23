@@ -360,10 +360,9 @@ def build_message(title, summary, source, timestamp):
         f"━━━━━━━━━━━━━━━━━━\n"
         f"{safe_summary}\n"
         f"━━━━━━━━━━━━━━━━━━\n\n"
-        f"📰 منبع: {safe_source}\n"
         f"🕒 زمان انتشار: {published}\n\n"
         f"📡 <b>NEWS IRAN</b>\n"
-        f"@news_fooree"
+        f"@KHABARE_AVAL برای دیدن آخرین اخبار"
     )
 
 
